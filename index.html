@@ -292,10 +292,10 @@
   <!-- Top Title Overlay -->
   <header class="fixed top-0 left-0 right-0 z-10 pointer-events-none flex flex-col items-center pt-6 sm:pt-8 px-4 text-center">
     <h1 class="font-serif-elegant text-3xl sm:text-5xl font-semibold tracking-wider text-amber-50 drop-shadow-[0_2px_16px_rgba(255,215,120,0.3)]">
-      MUTLU YILLAR 
+      MUTLU YILLAR GÜZELİM
     </h1>
     <p class="mt-1 text-xs sm:text-sm font-light tracking-[0.18em] uppercase text-amber-100/70">
-      2027 BİZİM YILIMIZ OLACAK
+      2027 SENİN YILIN OLACAK
     </p>
   </header>
 
@@ -316,7 +316,7 @@
         <p id="letter-body" class="font-serif-elegant italic text-lg sm:text-xl leading-relaxed text-[#2b2118] mb-4">
           “Yeni yılda her günün bu nergisler kadar taze, parlak ve huzurlu geçsin. İyi ki varsın.”
         </p>
-        <p id="letter-sign" class="font-serif-elegant text-sm tracking-[0.22em] uppercase text-[#a64e67] font-semibold">Sevgiyle ♥</p>
+        <p id="letter-sign" class="font-serif-elegant text-sm tracking-[0.22em] uppercase text-[#a64e67] font-semibold">Seni Seviyorum ♥</p>
       </div>
 
       <div class="envelope-front-left"></div>
@@ -1052,9 +1052,8 @@
         sign: 'Sevgiyle ♥'
       },
       kokina: {
-        title: 'Kokinayı Unuttum Sandın Dimi,
-        body: TSI,
-       
+        title: 'Kokinayı Unuttum Sandın Deme',
+        body: 'TSI',
       }
     };
 
@@ -1132,13 +1131,12 @@
       renderer.render(scene, camera);
     }
 
-    // Fade out loader once first frame is ready (1500 ms = 1.5 saniye)
-    window.addEventListener('load', () => {
-      animate();
-      setTimeout(() => {
-        document.getElementById('loader').classList.add('fade-out');
-      }, 1500);
-    });
+    // Animasyonu hemen başlat ve 1.5 saniye sonra yükleme ekranını kapat
+    animate();
+    setTimeout(() => {
+      const loader = document.getElementById('loader');
+      if (loader) loader.classList.add('fade-out');
+    }, 1500);
   </script>
 </body>
 </html>
