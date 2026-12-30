@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title> MUSMUTLU YILLAR </title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #050507;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    .font-serif-elegant {
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    .glass-pill {
+      background: rgba(18, 18, 24, 0.58);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+      transition: all 0.25s ease;
+    }
+
+    .glass-pill:hover {
+      background: rgba(34, 34, 46, 0.78);
+      border-color: rgba(255, 224, 130, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .glass-pill.active {
+      background: rgba(245, 198, 72, 0.18);
+      border-color: rgba(245, 198, 72, 0.55);
+      color: #ffe89e;
+    }
+
+    /* 3D Envelope Modal Overlay */
+    #envelope-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(5, 5, 10, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+      perspective: 1200px;
+    }
+
+    #envelope-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .envelope-scene {
+      position: relative;
+      width: 340px;
+      max-width: 88vw;
+      height: 230px;
+      transform-style: preserve-3d;
+      transform: translateY(40px) scale(0.85) rotateX(12deg);
+      transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #envelope-overlay.visible .envelope-scene {
+      transform: translateY(55px) scale(1) rotateX(0deg);
+    }
+
+    .envelope-back {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(145deg, #ebe0d2, #d8c8b4);
+      border-radius: 6px;
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.65);
+      z-index: 1;
+      transform: translateZ(-4px);
+    }
+
+    /* The letter sliding up out of the envelope */
+    .letter-card {
+      position: absolute;
+      left: 5%;
+      width: 90%;
+      top: 12px;
+      min-height: 205px;
+      background: linear-gradient(180deg, #fffdf9 0%, #f9f3e8 100%);
+      color: #2b2118;
+      border-radius: 6px;
+      padding: 26px 22px 22px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(186, 148, 92, 0.35);
+      z-index: 2;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transform: translateY(0px) translateZ(0px);
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.35s, box-shadow 0.5s ease 0.35s;
+    }
+
+    #envelope-overlay.opened .letter-card {
+      transform: translateY(-155px) translateZ(20px);
+      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.45);
+      z-index: 10;
+    }
+
+    /* Front pocket flaps of the envelope */
+    .envelope-front-left {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #f3ebe0 0%, #e4d6c4 100%);
+      clip-path: polygon(0 0, 52% 52%, 0 100%);
+      border-radius: 6px;
+      z-index: 5;
+      transform: translateZ(4px);
+      pointer-events: none;
+    }
+
+    .envelope-front-right {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(225deg, #f0e6d9 0%, #e0d1bd 100%);
+      clip-path: polygon(100% 0, 48% 52%, 100% 100%);
+      border-radius: 6px;
+      z-index: 5;
+      transform: translateZ(4px);
+      pointer-events: none;
+    }
+
+    .envelope-front-bottom {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(0deg, #ede2d4 0%, #f6efe6 100%);
+      clip-path: polygon(0 100%, 50% 48%, 100% 100%);
+      border-radius: 6px;
+      z-index: 6;
+      transform: translateZ(5px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      pointer-events: none;
+    }
+
+    /* Top flap that rotates open in 3D */
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      transform-origin: top center;
+      transform: translateZ(6px) rotateX(0deg);
+      transition: transform 0.65s cubic-bezier(0.4, 0, 0.2, 1), z-index 0s linear 0.25s;
+      z-index: 7;
+      pointer-events: none;
+      transform-style: preserve-3d;
+    }
+
+    .envelope-flap::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, #f7f1e8 0%, #e3d3bf 100%);
+      clip-path: polygon(0 0, 50% 56%, 100% 0);
+      border-radius: 6px 6px 0 0;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.12));
+    }
+
+    #envelope-overlay.opened .envelope-flap {
+      transform: translateZ(-2px) rotateX(175deg);
+      z-index: 1;
+    }
+
+    /* Wax seal on the flap */
+    .wax-seal {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -18%) translateZ(8px);
+      width: 42px;
+      height: 42px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #d67c95, #a64e67 70%, #7d3247 100%);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fde8ef;
+      font-size: 16px;
+      z-index: 8;
+      transition: opacity 0.3s ease;
+    }
+
+    #envelope-overlay.opened .wax-seal {
+      opacity: 0;
+    }
+
+    #close-envelope-btn {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      z-index: 50;
+      width: 40px;
+      height: 40px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.25s ease, transform 0.25s ease;
+    }
+
+    #close-envelope-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+      transform: scale(1.06);
+    }
+
+    /* Loading screen fade */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: #050507;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.7s ease, visibility 0.7s ease;
+    }
+
+    #loader.fade-out {
+      opacity: 0;
+      visibility: hidden;
+    }
+  </style>
+
+  <!-- Import map for Three.js & OrbitControls from CDN -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <!-- Loading Overlay -->
+  <div id="loader">
+    <div class="w-10 h-10 rounded-full border-2 border-amber-300/20 border-t-amber-300 animate-spin mb-4"></div>
+    <p class="font-serif-elegant text-xl tracking-wide text-amber-100/90">SANA LAYIK OLMASA DA ...</p>
+  </div>
+
+  <!-- 3D Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Top Title Overlay -->
+  <header class="fixed top-0 left-0 right-0 z-10 pointer-events-none flex flex-col items-center pt-6 sm:pt-8 px-4 text-center">
+    <h1 class="font-serif-elegant text-3xl sm:text-5xl font-semibold tracking-wider text-amber-50 drop-shadow-[0_2px_16px_rgba(255,215,120,0.3)]">
+      MUTLU YILLAR 
+    </h1>
+    <p class="mt-1 text-xs sm:text-sm font-light tracking-[0.18em] uppercase text-amber-100/70">
+      2027 BİZİM YILIMIZ OLACAK
+    </p>
+  </header>
+
+  <!-- 3D Envelope Modal Overlay -->
+  <div id="envelope-overlay">
+    <button id="close-envelope-btn" aria-label="Zarfı Kapat">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+
+    <div class="envelope-scene">
+      <div class="envelope-back"></div>
+
+      <div class="letter-card">
+        <h2 id="letter-title" class="font-serif-elegant text-2xl sm:text-3xl font-semibold text-[#7d3247] mb-2">Yeni Yılın Kutlu Olsun</h2>
+        <div class="w-12 h-[1px] bg-gradient-to-r from-transparent via-[#c96c86]/70 to-transparent mx-auto mb-3"></div>
+        <p id="letter-body" class="font-serif-elegant italic text-lg sm:text-xl leading-relaxed text-[#2b2118] mb-4">
+          “Yeni yılda her günün bu nergisler kadar taze, parlak ve huzurlu geçsin. İyi ki varsın.”
+        </p>
+        <p id="letter-sign" class="font-serif-elegant text-sm tracking-[0.22em] uppercase text-[#a64e67] font-semibold">Sevgiyle ♥</p>
+      </div>
+
+      <div class="envelope-front-left"></div>
+      <div class="envelope-front-right"></div>
+      <div class="envelope-front-bottom"></div>
+      <div class="envelope-flap"></div>
+      <div class="wax-seal">♥</div>
+    </div>
+  </div>
+
+  <!-- Bottom Controls -->
+  <footer class="fixed bottom-0 left-0 right-0 z-20 flex flex-col items-center pb-5 sm:pb-7 px-3 pointer-events-none">
+    <!-- Interactive Glass Pill Toolbar -->
+    <div class="pointer-events-auto flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 mb-2">
+      <button id="btn-autorotate" class="glass-pill active rounded-full px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center gap-1.5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span>Otomatik Dönüş</span>
+      </button>
+
+      <button id="btn-flower" class="glass-pill rounded-full px-3.5 py-2 text-xs font-medium text-rose-100 flex items-center gap-1.5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-18c2.5 2 4 5 4 8s-1.5 5-4 7m0-15C9.5 5 8 8 8 11s1.5 5 4 7" />
+        </svg>
+        <span id="flower-label">Kokina Buketi</span>
+      </button>
+
+      <button id="btn-reset" class="glass-pill rounded-full px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center gap-1.5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+        </svg>
+        <span>Sıfırla</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Main Three.js Application -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // --- 1. Scene, Camera, Renderer Setup ---
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#050507');
+    scene.fog = new THREE.FogExp2('#050507', 0.0046);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.5, 500);
+    const INITIAL_CAM_POS = new THREE.Vector3(6, 40, 132);
+    const INITIAL_TARGET = new THREE.Vector3(0, 11, 0);
+    camera.position.copy(INITIAL_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    container.appendChild(renderer.domElement);
+
+    // --- 2. OrbitControls ---
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(INITIAL_TARGET);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.enablePan = true;
+    controls.minDistance = 30;
+    controls.maxDistance = 210;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = -0.75;
+    controls.maxPolarAngle = Math.PI;
+    controls.update();
+
+    // --- 3. Lighting Setup ---
+    const hemiLight = new THREE.HemisphereLight(0xf5f7ff, 0x161920, 0.92);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff9f0, 1.85);
+    keyLight.position.set(45, 70, 58);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xaad0ff, 1.15);
+    rimLight.position.set(-50, 32, -48);
+    scene.add(rimLight);
+
+    const fillLight = new THREE.DirectionalLight(0xffebd6, 0.55);
+    fillLight.position.set(0, -45, 35);
+    scene.add(fillLight);
+
+    // --- 4. Procedural Voxel Collection Builder (Reusable for Both Bouquets) ---
+    function createVoxelBuilder(seedInit) {
+      const voxelMap = new Map();
+      const voxels = [];
+      let seed = seedInit;
+
+      function rand() {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      }
+
+      function colorJitter(hex, amount = 0.025) {
+        const c = new THREE.Color(hex);
+        const shift = (rand() - 0.5) * 2 * amount;
+        c.offsetHSL(0, shift * 0.3, shift);
+        return c;
+      }
+
+      function addVoxel(x, y, z, hex, jitter = 0.02) {
+        const ix = Math.round(x);
+        const iy = Math.round(y);
+        const iz = Math.round(z);
+        const key = `${ix},${iy},${iz}`;
+        if (voxelMap.has(key)) return;
+        const color = colorJitter(hex, jitter);
+        voxelMap.set(key, true);
+        voxels.push({ x: ix, y: iy, z: iz, color });
+      }
+
+      function addVoxelLine(p0, p1, hex, jitter = 0.02) {
+        const dist = p0.distanceTo(p1);
+        const steps = Math.max(1, Math.ceil(dist * 1.6));
+        const tmp = new THREE.Vector3();
+        for (let i = 0; i <= steps; i++) {
+          tmp.lerpVectors(p0, p1, i / steps);
+          addVoxel(tmp.x, tmp.y, tmp.z, hex, jitter);
+        }
+      }
+
+      function buildInstancedMesh() {
+        const voxelSize = 0.94;
+        const geometry = new THREE.BoxGeometry(voxelSize, voxelSize, voxelSize);
+        const material = new THREE.MeshStandardMaterial({
+          roughness: 0.56,
+          metalness: 0.04
+        });
+        const instancedMesh = new THREE.InstancedMesh(geometry, material, voxels.length);
+        const dummy = new THREE.Object3D();
+
+        for (let i = 0; i < voxels.length; i++) {
+          const v = voxels[i];
+          dummy.position.set(v.x, v.y, v.z);
+          dummy.updateMatrix();
+          instancedMesh.setMatrixAt(i, dummy.matrix);
+          instancedMesh.setColorAt(i, v.color);
+        }
+        instancedMesh.instanceMatrix.needsUpdate = true;
+        if (instancedMesh.instanceColor) instancedMesh.instanceColor.needsUpdate = true;
+        return instancedMesh;
+      }
+
+      return { rand, addVoxel, addVoxelLine, buildInstancedMesh };
+    }
+
+    // Shared Base Bouquet (Stems, Pleated Paper Cone, Ribbon & Bow)
+    function addBouquetBase(b, ribbonColors) {
+      const { rand, addVoxel } = b;
+      const stemColors = [0x2B7A2F, 0x3F913C, 0x1E5E24, 0x338232];
+      for (let i = 0; i < 26; i++) {
+        const angle = (i / 26) * Math.PI * 2 + (rand() - 0.5) * 0.16;
+        const radius = i < 4 ? rand() * 1.0 : 1.5 + rand() * 2.4;
+        const sx = Math.cos(angle) * radius;
+        const sz = Math.sin(angle) * radius;
+        const bottomY = -42 - Math.floor(rand() * 3.5);
+        const col = stemColors[i % stemColors.length];
+        for (let y = bottomY; y <= -20; y++) {
+          addVoxel(sx, y, sz, col, 0.028);
+        }
+      }
+
+      for (let y = -20; y <= 14; y++) {
+        const t = (y - (-20)) / (14 - (-20));
+        const baseR = 4.5 + Math.pow(t, 0.9) * 21.5;
+        const angleSteps = Math.max(72, Math.floor(baseR * 16));
+
+        for (let s = 0; s < angleSteps; s++) {
+          const theta = (s / angleSteps) * Math.PI * 2;
+          const pleatFreq = 20;
+          const pleatAmp = 0.25 + t * 1.25;
+          const pleat = Math.sin(theta * pleatFreq + t * 0.55) * pleatAmp;
+
+          const collarOffset = -Math.sin(theta) * 3.2 * t;
+          if (y > 10.5 + collarOffset + Math.cos(theta * 10) * 0.85) continue;
+
+          const r = baseR + pleat;
+          const px = Math.cos(theta) * r;
+          const pz = Math.sin(theta) * r;
+
+          const ridge = Math.sin(theta * pleatFreq + t * 0.55);
+          let paperHex = 0xF2ECEF;
+          if (ridge < -0.35) paperHex = 0xE6DCE1;
+          else if (ridge > 0.45) paperHex = 0xFAF6F8;
+
+          addVoxel(px, y, pz, paperHex, 0.015);
+          if (t > 0.3 && s % 2 === 0) {
+            addVoxel(Math.cos(theta) * (r - 1.0), y, Math.sin(theta) * (r - 1.0), 0xE6DCE1, 0.012);
+          }
+        }
+      }
+
+      const { main: ribbonMain, light: ribbonLight, dark: ribbonDark } = ribbonColors;
+      const waistY = -10;
+      for (let dy = -1.5; dy <= 1.5; dy += 0.75) {
+        const y = waistY + dy;
+        const t = (y - (-20)) / (14 - (-20));
+        const baseR = 4.5 + Math.pow(t, 0.9) * 21.5 + 1.35;
+        const steps = Math.floor(baseR * 18);
+        for (let s = 0; s < steps; s++) {
+          const theta = (s / steps) * Math.PI * 2;
+          const rx = Math.cos(theta) * (baseR + Math.sin(theta * 20) * 0.35);
+          const rz = Math.sin(theta) * (baseR + Math.sin(theta * 20) * 0.35);
+          const col = Math.abs(dy) > 1.1 ? ribbonDark : (s % 2 === 0 ? ribbonMain : ribbonLight);
+          addVoxel(rx, y, rz, col, 0.02);
+        }
+      }
+
+      const bowCenter = new THREE.Vector3(3.8, waistY, 12.2);
+      for (let dx = -1.6; dx <= 1.6; dx += 0.8) {
+        for (let dy = -1.6; dy <= 1.6; dy += 0.8) {
+          for (let dz = -0.5; dz <= 1.1; dz += 0.8) {
+            addVoxel(bowCenter.x + dx, bowCenter.y + dy, bowCenter.z + dz, ribbonDark, 0.02);
+          }
+        }
+      }
+
+      [-1, 1].forEach((dir) => {
+        for (let a = 0; a <= Math.PI * 2; a += 0.09) {
+          const lx = bowCenter.x + dir * (3.8 + Math.cos(a) * 3.1);
+          const ly = bowCenter.y + Math.sin(a) * 2.8 + 0.8;
+          const lz = bowCenter.z + 0.7 - Math.abs(Math.sin(a)) * 1.2;
+          addVoxel(lx, ly, lz, dir === -1 ? ribbonLight : ribbonMain, 0.02);
+          addVoxel(lx, ly + 0.9, lz - 0.4, ribbonLight, 0.02);
+        }
+      });
+
+      [-1, 1].forEach((dir) => {
+        const len = dir === -1 ? 22 : 25;
+        for (let i = 0; i < len; i++) {
+          const f = i / len;
+          const tx = bowCenter.x + dir * (1.2 + f * 5.2 + Math.sin(f * Math.PI * 1.7) * 0.9);
+          const ty = bowCenter.y - 1.6 - i * 1.0;
+          const tz = bowCenter.z + 1.0 + Math.sin(f * Math.PI) * 1.6;
+          addVoxel(tx, ty, tz, ribbonMain, 0.02);
+          addVoxel(tx + dir * 0.9, ty, tz - 0.1, ribbonDark, 0.02);
+        }
+      });
+    }
+
+    // --- 5A. Build Nergis (Daffodil) Bouquet ---
+    function buildDaffodilMesh() {
+      const b = createVoxelBuilder(2027);
+      const { rand, addVoxel, addVoxelLine } = b;
+      addBouquetBase(b, { main: 0xC96C86, light: 0xDC849C, dark: 0xA64E67 });
+
+      const leafColors = [0x1E5E24, 0x2B7A2F, 0x3F913C];
+      for (let i = 0; i < 82; i++) {
+        const theta = rand() * Math.PI * 2;
+        const dist = 2.0 + rand() * 17.0;
+        const start = new THREE.Vector3(Math.cos(theta) * dist * 0.55, 6 + rand() * 7, Math.sin(theta) * dist * 0.55);
+        const outDir = new THREE.Vector3(Math.cos(theta), 0.65 + rand() * 0.6, Math.sin(theta)).normalize();
+        const length = 10 + rand() * 14;
+        const col = leafColors[i % leafColors.length];
+
+        for (let s = 0; s < length * 1.5; s++) {
+          const t = s / (length * 1.5);
+          const px = start.x + outDir.x * (t * length);
+          const py = start.y + outDir.y * (t * length) - t * t * 7.5;
+          const pz = start.z + outDir.z * (t * length);
+          addVoxel(px, py, pz, col, 0.03);
+          if (t < 0.72) addVoxel(px, py - 0.9, pz, 0x1E5E24, 0.025);
+        }
+      }
+
+      for (let i = 0; i < 950; i++) {
+        const r = rand() * 17.5;
+        const theta = rand() * Math.PI * 2;
+        const y = 8 + (1 - r / 19.0) * 9.5 + (rand() - 0.5) * 2.5;
+        const col = leafColors[Math.floor(rand() * leafColors.length)];
+        addVoxel(Math.cos(theta) * r, y, Math.sin(theta) * r, col, 0.035);
+      }
+
+      function buildHeroDaffodil(position, normal, scale = 1.0) {
+        const up = normal.clone().normalize();
+        const ref = Math.abs(up.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+        const right = new THREE.Vector3().crossVectors(ref, up).normalize();
+        const forward = new THREE.Vector3().crossVectors(up, right).normalize();
+
+        const basis = (lx, ly, lz) => {
+          return position.clone()
+            .addScaledVector(right, lx * scale)
+            .addScaledVector(up, ly * scale)
+            .addScaledVector(forward, lz * scale);
+        };
+
+        const stemEnd = position.clone().addScaledVector(up, -9.5 * scale);
+        addVoxelLine(position, stemEnd, 0x2B7A2F, 0.025);
+
+        const petalAngleOffset = rand() * Math.PI * 2;
+        for (let p = 0; p < 6; p++) {
+          const ang = petalAngleOffset + (p / 6) * Math.PI * 2;
+          const pLen = 9.4;
+          const ca = Math.cos(ang);
+          const sa = Math.sin(ang);
+          const overlapLift = p % 2 === 0 ? 0.35 : -0.25;
+
+          for (let r = 1.6; r <= pLen; r += 0.65) {
+            const t = (r - 1.6) / (pLen - 1.6);
+            const halfWidth = Math.pow(Math.sin(t * Math.PI), 0.78) * 3.15;
+            const cupCurve = Math.sin(t * Math.PI * 0.85) * 1.45 - Math.pow(t, 2.2) * 0.7 + overlapLift;
+
+            for (let w = -halfWidth; w <= halfWidth; w += 0.68) {
+              const edgeLift = (w * w) / Math.max(1, halfWidth * halfWidth + 0.5) * 0.45;
+              const lx = ca * r - sa * w;
+              const lz = sa * r + ca * w;
+              const pt = basis(lx, cupCurve + edgeLift, lz);
+
+              const col = t < 0.28 ? 0xF5F1E6 : 0xFFFFFF;
+              addVoxel(pt.x, pt.y, pt.z, col, 0.008);
+            }
+          }
+        }
+
+        const cupHeight = 5.4;
+        for (let h = 0; h <= cupHeight; h += 0.62) {
+          const t = h / cupHeight;
+          const cupR = 1.9 + Math.pow(t, 1.45) * 1.85;
+          const steps = Math.max(16, Math.floor(cupR * 11));
+          for (let s = 0; s < steps; s++) {
+            const a = (s / steps) * Math.PI * 2;
+            const ruffleY = t > 0.72 ? Math.sin(a * 7) * 0.55 : 0;
+            const ruffleR = t > 0.72 ? Math.cos(a * 7) * 0.28 : 0;
+            const pt = basis(Math.cos(a) * (cupR + ruffleR), h + ruffleY, Math.sin(a) * (cupR + ruffleR));
+
+            let cupHex = 0xFFD000;
+            if (t > 0.84) cupHex = 0xE84A00;
+            else if (t > 0.68) cupHex = 0xFF5E00;
+            else if (t < 0.3) cupHex = 0xFFC000;
+
+            addVoxel(pt.x, pt.y, pt.z, cupHex, 0.018);
+          }
+        }
+
+        const corePt = basis(0, 1.2, 0);
+        addVoxel(corePt.x, corePt.y, corePt.z, 0xD8E874, 0.01);
+        for (let st = 0; st < 5; st++) {
+          const sa = (st / 5) * Math.PI * 2;
+          const stamenTip = basis(Math.cos(sa) * 0.95, 2.7, Math.sin(sa) * 0.95);
+          addVoxel(stamenTip.x, stamenTip.y, stamenTip.z, 0xFFF04D, 0.01);
+        }
+      }
+
+      const flowerPlacements = [
+        { pos: [0, 32, 0], dir: [0, 1, 0.12], scale: 1.08 },
+        { pos: [-11.5, 26.5, 8.5], dir: [-0.45, 0.82, 0.45], scale: 1.02 },
+        { pos: [11.5, 26.5, 8.5], dir: [0.45, 0.82, 0.45], scale: 1.02 },
+        { pos: [-10.5, 27.0, -9.8], dir: [-0.42, 0.84, -0.45], scale: 1.0 },
+        { pos: [10.5, 27.0, -9.8], dir: [0.42, 0.84, -0.45], scale: 1.0 },
+        { pos: [0, 19.5, 19.0], dir: [0, 0.42, 0.92], scale: 1.04 },
+        { pos: [18.5, 18.8, 7.5], dir: [0.85, 0.42, 0.35], scale: 0.98 },
+        { pos: [-18.5, 18.8, 7.5], dir: [-0.85, 0.42, 0.35], scale: 0.98 },
+        { pos: [17.0, 19.2, -10.5], dir: [0.78, 0.44, -0.48], scale: 0.96 },
+        { pos: [-17.0, 19.2, -10.5], dir: [-0.78, 0.44, -0.48], scale: 0.96 },
+        { pos: [0, 19.5, -19.5], dir: [0, 0.44, -0.9], scale: 1.0 }
+      ];
+
+      flowerPlacements.forEach((f) => {
+        buildHeroDaffodil(new THREE.Vector3(...f.pos), new THREE.Vector3(...f.dir), f.scale);
+      });
+
+      return b.buildInstancedMesh();
+    }
+
+    // --- 5B. Build Kokina Bouquet (Same Format: Paper Cone + Ribbon + Dense Evergreen Sprigs + Red Berry Clusters) ---
+    function buildKokinaMesh() {
+      const b = createVoxelBuilder(2028);
+      const { rand, addVoxel, addVoxelLine } = b;
+      addBouquetBase(b, { main: 0xB81D24, light: 0xD9383A, dark: 0x821116 });
+
+      const evergreenColors = [0x0E3D1C, 0x165428, 0x1F6E34, 0x297A3B];
+      const berryColors = [0xE60012, 0xCC000E, 0xFF1A2A, 0xB0000B];
+
+      // Lush evergreen cushion
+      for (let i = 0; i < 1200; i++) {
+        const r = rand() * 19.0;
+        const theta = rand() * Math.PI * 2;
+        const y = 9 + (1 - r / 20.5) * 14.5 + (rand() - 0.5) * 3.0;
+        const col = evergreenColors[Math.floor(rand() * evergreenColors.length)];
+        addVoxel(Math.cos(theta) * r, y, Math.sin(theta) * r, col, 0.03);
+      }
+
+      // Spiky radiating kokina branches with pointed leaves
+      for (let i = 0; i < 135; i++) {
+        const theta = rand() * Math.PI * 2;
+        const elev = 0.25 + rand() * 1.15;
+        const startR = 1.5 + rand() * 12;
+        const start = new THREE.Vector3(Math.cos(theta) * startR, 10 + rand() * 10, Math.sin(theta) * startR);
+        const dir = new THREE.Vector3(Math.cos(theta), elev, Math.sin(theta)).normalize();
+        const len = 10 + rand() * 14;
+        const end = start.clone().addScaledVector(dir, len);
+        addVoxelLine(start, end, 0x165428, 0.025);
+
+        // Pointed holly/ruscus leaf clusters along the sprig
+        for (let s = 2; s < len; s += 2.2) {
+          const p = start.clone().addScaledVector(dir, s);
+          const side = new THREE.Vector3(-Math.sin(theta), (rand() - 0.5) * 0.5, Math.cos(theta)).normalize();
+          const leafDir = side.multiplyScalar(rand() > 0.5 ? 1 : -1);
+          const col = evergreenColors[Math.floor(rand() * evergreenColors.length)];
+          addVoxelLine(p, p.clone().addScaledVector(leafDir, 3.2), col, 0.025);
+          addVoxel(p.x + leafDir.x * 1.6, p.y + 0.6, p.z + leafDir.z * 1.6, col, 0.02);
+        }
+      }
+
+      // Vibrant red kokina berry clusters
+      function addBerryCluster(center, radius = 2.6) {
+        const berryCount = 9 + Math.floor(rand() * 6);
+        for (let i = 0; i < berryCount; i++) {
+          const u = rand() * Math.PI * 2;
+          const v = Math.acos(2 * rand() - 1);
+          const cr = (0.55 + rand() * 0.65) * radius;
+          const bx = center.x + cr * Math.sin(v) * Math.cos(u);
+          const by = center.y + cr * Math.cos(v);
+          const bz = center.z + cr * Math.sin(v) * Math.sin(u);
+          const col = berryColors[Math.floor(rand() * berryColors.length)];
+
+          addVoxel(bx, by, bz, col, 0.015);
+          addVoxel(bx + 0.8, by, bz, col, 0.015);
+          addVoxel(bx, by + 0.8, bz, col, 0.015);
+          addVoxel(bx, by, bz + 0.8, 0xFF3340, 0.015);
+        }
+      }
+
+      const berryPlacements = [
+        [0, 31, 0],
+        [-9.5, 28, 7.5],
+        [9.5, 28, 7.5],
+        [-9.0, 28.5, -8.5],
+        [9.0, 28.5, -8.5],
+        [0, 22, 18.5],
+        [-17.5, 21.5, 6.5],
+        [17.5, 21.5, 6.5],
+        [-16.0, 22.0, -9.5],
+        [16.0, 22.0, -9.5],
+        [0, 22.5, -18.5],
+        [-5.5, 25.5, 14.5],
+        [5.5, 25.5, 14.5],
+        [-12.5, 24.0, -1.5],
+        [12.5, 24.0, -1.5],
+        [0, 26.0, -13.5]
+      ];
+
+      berryPlacements.forEach((p) => {
+        addBerryCluster(new THREE.Vector3(...p), 2.5 + rand() * 0.7);
+      });
+
+      return b.buildInstancedMesh();
+    }
+
+    const daffodilMesh = buildDaffodilMesh();
+    const kokinaMesh = buildKokinaMesh();
+    kokinaMesh.visible = false;
+
+    const bouquetGroup = new THREE.Group();
+    bouquetGroup.add(daffodilMesh);
+    bouquetGroup.add(kokinaMesh);
+    bouquetGroup.position.set(0, 4, 0);
+    scene.add(bouquetGroup);
+
+    // --- 6B. Attached 3D Florist Envelope / Note Card on a Pick Stick ---
+    const cardGroup = new THREE.Group();
+
+    const stickGeo = new THREE.CylinderGeometry(0.22, 0.18, 16, 8);
+    const stickMat = new THREE.MeshStandardMaterial({ color: 0xC8A978, roughness: 0.7 });
+    const stick = new THREE.Mesh(stickGeo, stickMat);
+    stick.position.set(0, -6.5, -0.35);
+    cardGroup.add(stick);
+
+    function createEnvelopeTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 352;
+      const ctx = canvas.getContext('2d');
+
+      const bgGrad = ctx.createLinearGradient(0, 0, 512, 352);
+      bgGrad.addColorStop(0, '#fdf9f3');
+      bgGrad.addColorStop(1, '#e8dac7');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, 512, 352);
+
+      ctx.strokeStyle = 'rgba(186, 148, 92, 0.45)';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(12, 12, 488, 328);
+
+      ctx.strokeStyle = 'rgba(166, 124, 82, 0.35)';
+      ctx.lineWidth = 4;
+
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(256, 186);
+      ctx.lineTo(0, 352);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(512, 0);
+      ctx.lineTo(256, 186);
+      ctx.lineTo(512, 352);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(0, 352);
+      ctx.lineTo(256, 176);
+      ctx.lineTo(512, 352);
+      ctx.stroke();
+
+      ctx.fillStyle = '#f5ece0';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(256, 192);
+      ctx.lineTo(512, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      const sealGrad = ctx.createRadialGradient(246, 182, 4, 256, 192, 36);
+      sealGrad.addColorStop(0, '#dc849c');
+      sealGrad.addColorStop(0.7, '#a64e67');
+      sealGrad.addColorStop(1, '#7d3247');
+      ctx.fillStyle = sealGrad;
+      ctx.beginPath();
+      ctx.arc(256, 192, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fde8ef';
+      ctx.font = 'bold 34px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('♥', 256, 195);
+
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    const envTex = createEnvelopeTexture();
+    envTex.colorSpace = THREE.SRGBColorSpace;
+
+    const envGeo = new THREE.BoxGeometry(10.8, 7.4, 0.55);
+    const envSideMat = new THREE.MeshStandardMaterial({ color: 0xe6d8c5, roughness: 0.55 });
+    const envFrontMat = new THREE.MeshStandardMaterial({
+      map: envTex,
+      roughness: 0.42,
+      emissive: new THREE.Color(0xffdfa0),
+      emissiveIntensity: 0.08
+    });
+
+    const envelopeMesh = new THREE.Mesh(envGeo, [
+      envSideMat, envSideMat, envSideMat, envSideMat, envFrontMat, envSideMat
+    ]);
+    cardGroup.add(envelopeMesh);
+
+    cardGroup.position.set(11.5, 19.5, 19.2);
+    cardGroup.rotation.set(-0.22, 0.34, -0.14);
+    bouquetGroup.add(cardGroup);
+
+    // --- 7. Subtle Snowflakes & Twinkling Stars Particles ---
+    function createSnowflakeTexture() {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 64, 64);
+      ctx.translate(32, 32);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = 'rgba(220, 240, 255, 0.9)';
+      ctx.shadowBlur = 5;
+
+      for (let i = 0; i < 6; i++) {
+        ctx.save();
+        ctx.rotate((i * Math.PI) / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -24);
+        ctx.stroke();
+
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.lineTo(-6, -20);
+        ctx.moveTo(0, -14);
+        ctx.lineTo(6, -20);
+        ctx.stroke();
+        ctx.restore();
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createStarTexture() {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 64, 64);
+      ctx.translate(32, 32);
+
+      const grad = ctx.createRadialGradient(0, 0, 1, 0, 0, 26);
+      grad.addColorStop(0, 'rgba(255, 255, 240, 1)');
+      grad.addColorStop(0.25, 'rgba(255, 232, 163, 0.8)');
+      grad.addColorStop(1, 'rgba(255, 232, 163, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fffdf0';
+      ctx.beginPath();
+      ctx.moveTo(0, -26);
+      ctx.quadraticCurveTo(3, -3, 26, 0);
+      ctx.quadraticCurveTo(3, 3, 0, 26);
+      ctx.quadraticCurveTo(-3, 3, -26, 0);
+      ctx.quadraticCurveTo(-3, -3, 0, -26);
+      ctx.closePath();
+      ctx.fill();
+
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createParticleField(count, texture, size, opacity, colorList) {
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+      const baseY = new Float32Array(count);
+      const phases = new Float32Array(count);
+
+      for (let i = 0; i < count; i++) {
+        const r = 24 + Math.random() * 72;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const px = r * Math.sin(phi) * Math.cos(theta);
+        const py = r * Math.cos(phi) + 4;
+        const pz = r * Math.sin(phi) * Math.sin(theta);
+
+        positions[i * 3] = px;
+        positions[i * 3 + 1] = py;
+        positions[i * 3 + 2] = pz;
+        baseY[i] = py;
+        phases[i] = Math.random() * Math.PI * 2;
+
+        const c = new THREE.Color(colorList[i % colorList.length]);
+        colors[i * 3] = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const mat = new THREE.PointsMaterial({
+        size,
+        map: texture,
+        vertexColors: true,
+        transparent: true,
+        opacity,
+        alphaTest: 0.05,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      const points = new THREE.Points(geo, mat);
+      scene.add(points);
+      return { points, geo, baseY, phases, count };
+    }
+
+    const snowflakes = createParticleField(120, createSnowflakeTexture(), 2.35, 0.85, ['#ffffff', '#e6f4ff']);
+    const stars = createParticleField(110, createStarTexture(), 2.2, 0.9, ['#ffe8a3', '#ffffff', '#ffd97d']);
+
+    // --- 8. Raycasting for Clicking / Tapping the 3D Envelope ---
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    const envelopeOverlay = document.getElementById('envelope-overlay');
+    const closeEnvelopeBtn = document.getElementById('close-envelope-btn');
+
+    function openEnvelopeModal() {
+      envelopeOverlay.classList.add('visible');
+      setTimeout(() => {
+        envelopeOverlay.classList.add('opened');
+      }, 120);
+    }
+
+    function closeEnvelopeModal() {
+      envelopeOverlay.classList.remove('opened');
+      setTimeout(() => {
+        envelopeOverlay.classList.remove('visible');
+      }, 450);
+    }
+
+    closeEnvelopeBtn.addEventListener('click', closeEnvelopeModal);
+    envelopeOverlay.addEventListener('click', (e) => {
+      if (e.target === envelopeOverlay) closeEnvelopeModal();
+    });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos.x = e.clientX;
+      pointerDownPos.y = e.clientY;
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(envelopeMesh);
+      container.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 6) return;
+
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(envelopeMesh);
+      if (hits.length > 0) {
+        openEnvelopeModal();
+      }
+    });
+
+    // --- 9. UI Interactions (Including Bouquet Toggle & Separate Notes) ---
+    let currentBouquet = 'nergis';
+    const notes = {
+      nergis: {
+        title: 'Yeni Yılın Kutlu Olsun',
+        body: '“Yeni yılda her günün bu nergisler kadar taze, parlak ve huzurlu geçsin. İyi ki varsın.”',
+        sign: 'Sevgiyle ♥'
+      },
+      kokina: {
+        title: 'Kokinayı Unuttum Sandın Dimi,
+        body: TSI,
+       
+      }
+    };
+
+    const letterTitle = document.getElementById('letter-title');
+    const letterBody = document.getElementById('letter-body');
+    const letterSign = document.getElementById('letter-sign');
+    const btnFlower = document.getElementById('btn-flower');
+    const flowerLabel = document.getElementById('flower-label');
+
+    btnFlower.addEventListener('click', () => {
+      if (currentBouquet === 'nergis') {
+        currentBouquet = 'kokina';
+        daffodilMesh.visible = false;
+        kokinaMesh.visible = true;
+        flowerLabel.textContent = 'Nergis Buketi';
+        btnFlower.classList.add('active');
+      } else {
+        currentBouquet = 'nergis';
+        kokinaMesh.visible = false;
+        daffodilMesh.visible = true;
+        flowerLabel.textContent = 'Kokina Buketi';
+        btnFlower.classList.remove('active');
+      }
+
+      const activeNote = notes[currentBouquet];
+      letterTitle.textContent = activeNote.title;
+      letterBody.textContent = activeNote.body;
+      letterSign.textContent = activeNote.sign;
+    });
+
+    const btnAutoRotate = document.getElementById('btn-autorotate');
+    btnAutoRotate.addEventListener('click', () => {
+      controls.autoRotate = !controls.autoRotate;
+      btnAutoRotate.classList.toggle('active', controls.autoRotate);
+    });
+
+    const btnReset = document.getElementById('btn-reset');
+    btnReset.addEventListener('click', () => {
+      camera.position.copy(INITIAL_CAM_POS);
+      controls.target.copy(INITIAL_TARGET);
+      controls.update();
+    });
+
+    // --- 10. Responsive Resize ---
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // --- 11. Animation Loop ---
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      const snowPos = snowflakes.geo.attributes.position;
+      for (let i = 0; i < snowflakes.count; i++) {
+        snowPos.array[i * 3 + 1] = snowflakes.baseY[i] + Math.sin(t * 0.6 + snowflakes.phases[i]) * 1.8;
+      }
+      snowPos.needsUpdate = true;
+      snowflakes.points.rotation.y = t * 0.022;
+
+      const starPos = stars.geo.attributes.position;
+      for (let i = 0; i < stars.count; i++) {
+        starPos.array[i * 3 + 1] = stars.baseY[i] + Math.sin(t * 0.75 + stars.phases[i]) * 1.2;
+      }
+      starPos.needsUpdate = true;
+      stars.points.rotation.y = -t * 0.015;
+
+      bouquetGroup.position.y = 3 + Math.sin(t * 0.8) * 0.35;
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // Fade out loader once first frame is ready (1500 ms = 1.5 saniye)
+    window.addEventListener('load', () => {
+      animate();
+      setTimeout(() => {
+        document.getElementById('loader').classList.add('fade-out');
+      }, 1500);
+    });
+  </script>
+</body>
+</html>
